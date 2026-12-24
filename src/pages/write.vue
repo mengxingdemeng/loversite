@@ -140,8 +140,21 @@ async function submit() {
         </div>
         <div v-else class="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div class="flex-1">
-            <label class="mb-1.5 block text-xs text-white/45">小站密钥（不是登录密码）</label>
-            <input v-model="passphrase" type="password" class="input-dark" placeholder="输入后解锁私密写作" @keyup.enter="handleUnlock" />
+            <label class="mb-1.5 block text-xs text-white/45">小站密钥（你们俩约定的暗语，不是登录密码）</label>
+            <input
+              v-model="passphrase"
+              type="password"
+              name="vault-passphrase"
+              class="input-dark"
+              placeholder="输入你们约定的加密暗语"
+              autocomplete="new-password"
+              autocapitalize="off"
+              spellcheck="false"
+              @keyup.enter="handleUnlock"
+            />
+            <p class="mt-1.5 text-xs leading-5 text-white/30">
+              这个密钥只存在你们脑子里，不会上传，也不是登录密码；忘了就解不开私密内容啦。
+            </p>
           </div>
           <button type="button" class="btn-primary shrink-0" @click="handleUnlock">解锁</button>
         </div>
