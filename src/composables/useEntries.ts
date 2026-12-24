@@ -17,13 +17,16 @@ export function useEntries() {
   const supabase = useSupabase()
   const { user } = useAuth()
   const { key } = useVault()
+  const { materializeImages } = useImages()
 
   async function saveEntry(draft: EntryDraft) {
     if (!user.value) throw new Error('请先登录')
+    if (draft.visibility === 'private' && !key.value) throw new Error('请先解锁小站密钥')
+    const materialized = await materializeImages(draft.body, draft.visibility, key.value)
     const payload: EntryPayload = {
       type: draft.type,
       title: draft.title.trim() || '未命名',
-      body: draft.body,
+      body: materialized.body,
       tags: draft.tags ?? [],
     }
 
@@ -37,6 +40,7 @@ export function useEntries() {
         iv: null,
       })
       if (error) throw error
+      materialized.commit()
       return
     }
 
@@ -52,6 +56,7 @@ export function useEntries() {
       iv,
     })
     if (error) throw error
+    materialized.commit()
   }
 
   async function listPublic(limit = 6) {

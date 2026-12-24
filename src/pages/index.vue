@@ -3,7 +3,9 @@ import { quotes, siteConfig } from '~/config/site'
 
 const { user, init } = useAuth()
 const { listPublic } = useEntries()
+const { listPhotos, resolvePhoto } = usePhotos()
 const publicEntries = ref<any[]>([])
+const publicPhotos = ref<any[]>([])
 const quoteIndex = ref(0)
 const perspective = ref<'qiu' | 'wan'>('qiu')
 
@@ -30,6 +32,14 @@ onMounted(async () => {
     publicEntries.value = await listPublic(3)
   } catch {
     publicEntries.value = []
+  }
+  try {
+    const rows = (await listPhotos(12)).filter((photo) => photo.visibility === 'public').slice(0, 3)
+    publicPhotos.value = await Promise.all(
+      rows.map(async (photo) => ({ ...photo, ...(await resolvePhoto(photo, null)) })),
+    )
+  } catch {
+    publicPhotos.value = []
   }
 })
 </script>
@@ -138,6 +148,39 @@ onMounted(async () => {
       </div>
     </section>
 
+    <!-- Photo wall preview -->
+    <section class="mt-12">
+      <div class="flex items-end justify-between">
+        <div>
+          <p class="eyebrow">Polaroid wall</p>
+          <h2 class="section-title mt-1">拍立得墙</h2>
+        </div>
+        <NuxtLink to="/photos" class="text-sm text-white/45 hover:text-white">去相册看看 →</NuxtLink>
+      </div>
+
+      <div v-if="publicPhotos.length" class="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <NuxtLink
+          v-for="photo in publicPhotos"
+          :key="photo.id"
+          to="/photos"
+          class="group rounded-[4px] border border-white/10 bg-cream p-2 pb-7 text-night-900 shadow-card"
+        >
+          <div class="aspect-square overflow-hidden rounded-[3px] bg-night-900/80">
+            <img
+              :src="photo.url"
+              :alt="photo.caption || '我们的照片'"
+              loading="lazy"
+              class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+            />
+          </div>
+          <p class="mt-2 truncate text-center font-hand text-sm text-night-900/80">{{ photo.caption || '未命名的一天' }}</p>
+        </NuxtLink>
+      </div>
+      <div v-else class="paper-card mt-5 text-sm leading-7 text-white/45">
+        拍立得墙还空着。登录后去相册贴第一张照片吧。
+      </div>
+    </section>
+
     <!-- Sections preview -->
     <section class="mt-12 grid gap-4 sm:grid-cols-3">
       <NuxtLink to="/diary" class="paper-card transition hover:-translate-y-0.5 hover:border-white/20">
@@ -145,16 +188,16 @@ onMounted(async () => {
         <h3 class="mt-3 font-serif text-xl">日记与文章</h3>
         <p class="mt-2 text-sm leading-6 text-white/45">公开的、只给两个人的，都可以放在这里。</p>
       </NuxtLink>
-      <div class="paper-card">
+      <NuxtLink to="/photos" class="paper-card transition hover:-translate-y-0.5 hover:border-white/20">
         <p class="text-2xl">▣</p>
         <h3 class="mt-3 font-serif text-xl">拍立得墙</h3>
-        <p class="mt-2 text-sm leading-6 text-white/45">相册模块还在路上，先把位置留给合照。</p>
-      </div>
-      <div class="paper-card">
+        <p class="mt-2 text-sm leading-6 text-white/45">把合照贴成一面墙，记录普通日子里的光。</p>
+      </NuxtLink>
+      <NuxtLink to="/timeline" class="paper-card transition hover:-translate-y-0.5 hover:border-white/20">
         <p class="text-2xl">♡</p>
         <h3 class="mt-3 font-serif text-xl">我们的时间线</h3>
         <p class="mt-2 text-sm leading-6 text-white/45">纪念日、第一次、未来想做的事，慢慢补齐。</p>
-      </div>
+      </NuxtLink>
     </section>
   </div>
 </template>

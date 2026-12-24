@@ -68,3 +68,37 @@ export function base64ToBytes(value: string): Uint8Array {
 export function bytesToBase64(bytes: Uint8Array): string {
   return toBase64(bytes)
 }
+
+// 文件/图片加密：格式为 [12 字节 IV][AES-GCM 密文]，直接作为二进制上传到私有桶。
+export async function encryptBytes(
+  input: ArrayBuffer | Uint8Array,
+  key: CryptoKey,
+): Promise<Uint8Array> {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input)
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const cipher = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    bytes as unknown as BufferSource,
+  )
+  const out = new Uint8Array(12 + cipher.byteLength)
+  out.set(iv, 0)
+  out.set(new Uint8Array(cipher), 12)
+  return out
+}
+
+export async function decryptBytes(
+  input: ArrayBuffer | Uint8Array,
+  key: CryptoKey,
+): Promise<Uint8Array> {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input)
+  if (bytes.byteLength <= 12) throw new Error('密文数据不完整')
+  const iv = bytes.slice(0, 12)
+  const cipher = bytes.slice(12)
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    cipher as unknown as BufferSource,
+  )
+  return new Uint8Array(plain)
+}

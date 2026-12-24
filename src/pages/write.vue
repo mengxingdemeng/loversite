@@ -162,11 +162,14 @@ async function submit() {
 
       <div class="mt-4">
         <ClientOnly>
-          <Editor v-model="body" />
+          <Editor v-model="body" :visibility="visibility" @upload-error="error = $event" />
           <template #fallback>
             <div class="paper-card text-sm text-white/40">编辑器加载中…</div>
           </template>
         </ClientOnly>
+        <p class="mt-2 text-xs leading-5 text-white/30">
+          图片可以直接粘贴或拖进编辑器；保存时会按当前“可见范围”决定存公开桶还是加密后的私密桶。
+        </p>
       </div>
 
       <p v-if="error" class="mt-4 text-sm text-dusk">{{ error }}</p>

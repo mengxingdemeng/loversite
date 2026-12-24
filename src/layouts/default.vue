@@ -12,7 +12,8 @@ onMounted(() => {
 const nav = [
   { to: '/', label: '首页' },
   { to: '/diary', label: '日记' },
-  { to: '/write', label: '写作' },
+  { to: '/photos', label: '相册' },
+  { to: '/timeline', label: '时间线' },
 ]
 
 function isActive(to: string) {
@@ -22,7 +23,7 @@ function isActive(to: string) {
 const mobileNav = [
   { to: '/', label: '首页', icon: '✦' },
   { to: '/diary', label: '日记', icon: '✎' },
-  { to: '/write', label: '写', icon: '＋' },
+  { to: '/photos', label: '相册', icon: '▣' },
   { to: '/me', label: '我们', icon: '♡' },
 ]
 </script>

@@ -32,6 +32,8 @@ onMounted(() => init().catch(() => {}))
 
       <div class="mt-6 flex flex-wrap gap-3">
         <NuxtLink to="/write" class="btn-primary">写点什么</NuxtLink>
+        <NuxtLink to="/photos" class="btn-ghost">拍立得墙</NuxtLink>
+        <NuxtLink to="/timeline" class="btn-ghost">时间线</NuxtLink>
         <NuxtLink v-if="!user" to="/login" class="btn-ghost">登录</NuxtLink>
         <button v-else class="btn-ghost" @click="signOut">退出登录</button>
       </div>

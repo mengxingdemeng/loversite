@@ -2,13 +2,33 @@
 import { decryptJson } from '~/lib/crypto'
 
 const { user, init: initAuth } = useAuth()
-const { isUnlocked, key } = useVault()
+const { isUnlocked, key, unlock } = useVault()
 const { listMemberEntries, listPublic } = useEntries()
 
 const mine = ref<any[]>([])
 const publicEntries = ref<any[]>([])
 const loading = ref(true)
 const error = ref('')
+const vaultPassphrase = ref('')
+const vaultError = ref('')
+const unlocking = ref(false)
+
+async function handleUnlock() {
+  vaultError.value = ''
+  if (!vaultPassphrase.value) {
+    vaultError.value = '请输入小站密钥'
+    return
+  }
+  unlocking.value = true
+  try {
+    await unlock(vaultPassphrase.value)
+    vaultPassphrase.value = ''
+  } catch (err: any) {
+    vaultError.value = err?.message || '解锁失败，请检查小站密钥'
+  } finally {
+    unlocking.value = false
+  }
+}
 
 async function load() {
   loading.value = true
@@ -56,6 +76,25 @@ watch(isUnlocked, load)
 
     <p v-if="error" class="paper-card mt-6 text-sm text-dusk">{{ error }}</p>
 
+    <section v-if="user && !isUnlocked" class="paper-card mt-6 !p-5">
+      <p class="text-sm text-white/70">查看私密记录前，先输入你们俩约定的小站密钥。</p>
+      <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <input
+          v-model="vaultPassphrase"
+          type="password"
+          name="vault-passphrase"
+          class="input-dark flex-1"
+          placeholder="输入小站密钥解锁私密内容"
+          autocomplete="new-password"
+          @keyup.enter="handleUnlock"
+        />
+        <button class="btn-primary shrink-0" :disabled="unlocking" @click="handleUnlock">
+          {{ unlocking ? '解锁中…' : '解锁' }}
+        </button>
+      </div>
+      <p v-if="vaultError" class="mt-2 text-sm text-dusk">{{ vaultError }}</p>
+    </section>
+
     <section v-if="user" class="mt-8">
       <div class="flex items-center justify-between">
         <h2 class="section-title !text-xl">我们的私密记录</h2>
@@ -80,7 +119,7 @@ watch(isUnlocked, load)
           </template>
           <template v-else>
             <h3 class="mt-2 font-serif text-lg text-white">{{ entry.payload?.title || '未命名' }}</h3>
-            <p class="mt-2 whitespace-pre-wrap text-sm leading-7 text-white/60">{{ entry.payload?.body || '' }}</p>
+            <MarkdownContent class="mt-2" :content="entry.payload?.body || ''" />
           </template>
         </article>
       </div>
@@ -95,7 +134,7 @@ watch(isUnlocked, load)
         <article v-for="entry in publicEntries" :key="entry.id" class="paper-card !p-5">
           <div class="text-[11px] text-white/35">{{ entry.payload?.type || 'note' }} · {{ new Date(entry.created_at).toLocaleDateString('zh-CN') }}</div>
           <h3 class="mt-2 font-serif text-lg text-white">{{ entry.payload?.title || '未命名' }}</h3>
-          <p class="mt-2 whitespace-pre-wrap text-sm leading-7 text-white/60">{{ entry.payload?.body || '' }}</p>
+          <MarkdownContent class="mt-2" :content="entry.payload?.body || ''" />
         </article>
       </div>
     </section>
