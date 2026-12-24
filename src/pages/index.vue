@@ -1,26 +1,52 @@
 <script setup lang="ts">
 import { quotes, siteConfig } from '~/config/site'
 
+const runtime = useRuntimeConfig()
+const base = String(runtime.app.baseURL || '/')
+const asset = (path: string) => `${base.endsWith('/') ? base : `${base}/`}${path.replace(/^\//, '')}`
+
 const { user, init } = useAuth()
 const { listPublic } = useEntries()
 const { listPhotos, resolvePhoto } = usePhotos()
+
 const publicEntries = ref<any[]>([])
 const publicPhotos = ref<any[]>([])
 const quoteIndex = ref(0)
-const perspective = ref<'qiu' | 'wan'>('qiu')
+const now = ref(new Date())
 
-const greeting = computed(() =>
-  perspective.value === 'qiu'
-    ? `${siteConfig.herName}，今天也慢慢来。`
-    : `${siteConfig.myName}，今天也记得吃饭。`,
-)
+const startDate = computed(() => {
+  if (!siteConfig.togetherSince) return null
+  const date = new Date(`${siteConfig.togetherSince}T00:00:00`)
+  return Number.isNaN(date.getTime()) ? null : date
+})
 
 const days = computed(() => {
-  if (!siteConfig.togetherSince) return null
-  const start = new Date(siteConfig.togetherSince)
-  if (Number.isNaN(start.getTime())) return null
-  return Math.max(1, Math.floor((Date.now() - start.getTime()) / 86400000) + 1)
+  if (!startDate.value) return null
+  return Math.max(1, Math.floor((Date.now() - startDate.value.getTime()) / 86400000) + 1)
 })
+
+const hoursTogether = computed(() => {
+  if (!startDate.value) return 0
+  return Math.max(0, Math.floor((Date.now() - startDate.value.getTime()) / 3600000)).toLocaleString('zh-CN')
+})
+
+const nextAnniversary = computed(() => {
+  if (!startDate.value) return null
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const month = startDate.value.getMonth()
+  const day = startDate.value.getDate()
+  let next = new Date(today.getFullYear(), month, day)
+  if (next.getTime() < today.getTime()) next = new Date(today.getFullYear() + 1, month, day)
+  return {
+    date: next.toLocaleDateString('zh-CN'),
+    remaining: Math.max(0, Math.round((next.getTime() - today.getTime()) / 86400000)),
+  }
+})
+
+const todayLabel = computed(() =>
+  new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }),
+)
 
 function nextQuote() {
   quoteIndex.value = (quoteIndex.value + 1) % quotes.length
@@ -44,88 +70,107 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-6xl px-5 pb-16 pt-8 sm:pt-14">
+  <div class="mx-auto max-w-6xl px-5 pb-16 pt-5 sm:pt-8">
     <!-- Hero -->
-    <section class="paper-card relative overflow-hidden !rounded-[28px] !p-6 sm:!p-10">
-      <div class="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-star/15 blur-3xl" />
-      <div class="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-dusk/10 blur-3xl" />
+    <section class="glass-panel relative overflow-hidden rounded-[30px] px-5 py-7 sm:px-9 sm:py-8">
+      <div class="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-star/15 blur-3xl" />
+      <div class="pointer-events-none absolute -bottom-28 left-1/4 h-64 w-64 rounded-full bg-dusk/10 blur-3xl" />
 
-      <div class="relative grid gap-8 sm:grid-cols-[1.2fr_.8fr] sm:items-center">
-        <div>
-          <p class="eyebrow">A little place for two</p>
-          <h1 class="mt-3 font-serif text-4xl font-semibold leading-tight tracking-wide text-white sm:text-6xl">
-            {{ siteConfig.myName }}
-            <span class="mx-1 text-dusk">&amp;</span>
-            {{ siteConfig.herName }}
-          </h1>
-          <p class="mt-4 max-w-md text-sm leading-7 text-white/60 sm:text-base">
-            {{ greeting }}
-          </p>
+      <div class="relative flex flex-wrap items-center justify-between gap-2 text-[10px] uppercase tracking-[0.2em] text-white/40 sm:text-[11px]">
+        <span>✦ 双星记 · 我们的情侣小站 · 两个人的手账</span>
+        <span>{{ todayLabel }} · 第 {{ days ?? '—' }} 天</span>
+      </div>
 
-          <div class="mt-6 flex flex-wrap items-center gap-3">
-            <NuxtLink to="/write" class="btn-primary">写点什么</NuxtLink>
-            <NuxtLink to="/diary" class="btn-ghost">翻翻日记</NuxtLink>
-            <span v-if="user" class="text-xs text-white/35">已登录</span>
-            <NuxtLink v-else to="/login" class="text-xs text-white/35 underline-offset-4 hover:underline">先去登录</NuxtLink>
+      <div class="relative mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:mt-10 sm:gap-6">
+        <!-- 已秋 -->
+        <div class="min-w-0 text-left">
+          <div class="flex items-center gap-3">
+            <img
+              :src="asset(siteConfig.myAvatar)"
+              :alt="siteConfig.myName"
+              class="h-12 w-12 rounded-full border-2 border-star/70 object-cover shadow-lg sm:h-16 sm:w-16"
+            />
+            <div class="hidden sm:block">
+              <p class="text-xs text-white/40">已秋视角</p>
+              <p class="mt-1 text-sm text-white/60">慢慢来，反正我们在同一张桌子上。</p>
+            </div>
           </div>
+          <h1 class="mt-4 bg-gradient-to-br from-[#e5f2ff] via-[#a9c9f2] to-[#6d9ed8] bg-clip-text font-serif text-[clamp(2.5rem,8vw,5.4rem)] font-semibold leading-none tracking-wider text-transparent">
+            {{ siteConfig.myName }}
+          </h1>
+          <p class="mt-3 text-xs leading-6 text-white/45 sm:hidden">慢慢来，反正我们在同一张桌子上。</p>
         </div>
 
-        <div class="rounded-2xl border border-white/10 bg-night-900/60 p-5 text-center">
-          <div class="mx-auto flex w-fit items-center rounded-full border border-white/10 bg-white/5 p-1 text-xs">
-            <button
-              class="rounded-full px-3 py-1.5 transition"
-              :class="perspective === 'qiu' ? 'bg-dusk/20 text-dusk' : 'text-white/45'"
-              @click="perspective = 'qiu'"
-            >
-              已秋视角
-            </button>
-            <button
-              class="rounded-full px-3 py-1.5 transition"
-              :class="perspective === 'wan' ? 'bg-star/20 text-star' : 'text-white/45'"
-              @click="perspective = 'wan'"
-            >
-              忽晚视角
-            </button>
+        <!-- 中间计时 -->
+        <div class="flex flex-col items-center text-center">
+          <div class="flex h-11 w-11 items-center justify-center rounded-full border border-dusk/40 bg-dusk/15 text-lg text-dusk shadow-[0_0_28px_rgba(242,167,181,0.3)] sm:h-14 sm:w-14 sm:text-xl">
+            ♥
           </div>
-          <p class="mt-5 text-[11px] uppercase tracking-[0.25em] text-white/35">在一起</p>
-          <p class="mt-1 font-serif text-5xl font-semibold text-cream">
-            {{ days ?? '—' }}<span class="ml-1 text-base font-normal text-white/45">天</span>
+          <p class="mt-5 text-[10px] tracking-[0.25em] text-white/45 sm:text-xs">在一起的 第</p>
+          <p class="font-serif text-[clamp(4rem,14vw,7.6rem)] font-semibold leading-none tracking-tight text-white drop-shadow-[0_8px_30px_rgba(143,184,222,0.25)]">
+            {{ days ?? '—' }}
           </p>
-          <p class="mt-2 text-xs text-white/35">
-            {{ days ? '每一页都算数' : '纪念日还没填进 site.ts 呀' }}
+          <p class="mt-1 text-xs tracking-[0.3em] text-white/55 sm:text-sm">天</p>
+          <p v-if="startDate" class="mt-3 text-[10px] leading-5 text-white/40 sm:text-[11px]">
+            始于 {{ siteConfig.togetherSince }}<br />
+            此刻 · 已同行 {{ hoursTogether }} 小时
           </p>
+          <p v-if="nextAnniversary" class="mt-2 text-[11px] text-amber/90">
+            下一个纪念日还有 {{ nextAnniversary.remaining }} 天
+          </p>
+          <p v-else class="mt-2 text-[11px] text-white/35">纪念日待设置</p>
+        </div>
+
+        <!-- 忽晚 -->
+        <div class="min-w-0 text-right">
+          <div class="flex items-center justify-end gap-3">
+            <div class="hidden sm:block">
+              <p class="text-xs text-white/40">忽晚视角</p>
+              <p class="mt-1 text-sm text-white/60">今天也要记得好好吃饭。</p>
+            </div>
+            <img
+              :src="asset(siteConfig.herAvatar)"
+              :alt="siteConfig.herName"
+              class="h-12 w-12 rounded-full border-2 border-dusk/70 object-cover shadow-lg sm:h-16 sm:w-16"
+            />
+          </div>
+          <h2 class="mt-4 bg-gradient-to-bl from-[#ffe6ef] via-[#f5b4c6] to-[#d77b99] bg-clip-text font-serif text-[clamp(2.5rem,8vw,5.4rem)] font-semibold leading-none tracking-wider text-transparent">
+            {{ siteConfig.herName }}
+          </h2>
+          <p class="mt-3 text-xs leading-6 text-white/45 sm:hidden">今天也要记得好好吃饭。</p>
+        </div>
+      </div>
+
+      <div class="relative mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-4 sm:mt-10">
+        <div class="flex flex-wrap items-center gap-3 text-xs text-white/50">
+          <span class="text-white/35">这个家的库存</span>
+          <span class="h-3 w-px bg-white/15" />
+          <span>{{ publicEntries.length }} 篇公开记录</span>
+          <span>{{ publicPhotos.length }} 张照片</span>
+          <span>{{ days ?? '—' }} 天</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <NuxtLink to="/write" class="btn-primary !min-h-[40px] !px-5">写点什么</NuxtLink>
+          <NuxtLink to="/diary" class="btn-ghost !min-h-[40px] !px-4">翻翻日记</NuxtLink>
+          <NuxtLink v-if="!user" to="/login" class="text-xs text-white/40 underline-offset-4 hover:underline">先去登录</NuxtLink>
         </div>
       </div>
     </section>
 
-    <!-- Quote -->
-    <section class="mt-6 grid gap-6 sm:grid-cols-[1.4fr_.6fr]">
-      <div class="paper-card flex flex-col justify-between !p-6">
-        <div>
-          <p class="eyebrow">今日一句</p>
-          <p class="mt-3 font-serif text-2xl leading-relaxed text-cream sm:text-3xl">
-            “{{ quotes[quoteIndex] }}”
-          </p>
-        </div>
-        <div class="mt-6 flex items-center gap-3">
-          <button class="btn-ghost !min-h-[38px] !px-4 !py-1.5 text-xs" @click="nextQuote">换一句</button>
-          <span class="text-xs text-white/25">第 {{ quoteIndex + 1 }} / {{ quotes.length }} 句</span>
-        </div>
-      </div>
-
-      <div class="paper-card !p-6">
-        <p class="eyebrow">最近想做的</p>
-        <ul class="mt-4 space-y-3 text-sm text-white/65">
-          <li class="flex gap-2"><span class="text-dusk">✦</span> 一起把时间线填满</li>
-          <li class="flex gap-2"><span class="text-star">✦</span> 把合照洗成拍立得墙</li>
-          <li class="flex gap-2"><span class="text-amber">✦</span> 写一封给未来的信</li>
-          <li class="flex gap-2"><span class="text-violet">✦</span> 存下 100 件小事</li>
-        </ul>
-      </div>
+    <!-- 今日签 -->
+    <section class="glass-panel mt-4 flex flex-col gap-3 rounded-2xl px-5 py-4 sm:flex-row sm:items-center">
+      <span class="tag-chip shrink-0">今日签</span>
+      <p class="flex-1 font-serif text-lg leading-relaxed text-cream sm:text-xl">“{{ quotes[quoteIndex] }}”</p>
+      <button
+        class="self-start rounded-full border border-white/10 px-3 py-1.5 text-xs text-white/50 transition hover:border-white/25 hover:text-white sm:self-auto"
+        @click="nextQuote"
+      >
+        换一句 ↻
+      </button>
     </section>
 
     <!-- Recent entries -->
-    <section class="mt-12">
+    <section class="mt-10">
       <div class="flex items-end justify-between">
         <div>
           <p class="eyebrow">Recent notes</p>
@@ -136,10 +181,12 @@ onMounted(async () => {
 
       <div v-if="publicEntries.length" class="mt-5 grid gap-4 sm:grid-cols-3">
         <article v-for="entry in publicEntries" :key="entry.id" class="paper-card !p-5">
-          <p class="text-[11px] uppercase tracking-widest text-white/35">{{ entry.payload?.type || 'note' }}</p>
-          <h3 class="mt-2 font-serif text-lg text-white">{{ entry.payload?.title || '未命名' }}</h3>
+          <div class="flex items-center justify-between text-[11px] uppercase tracking-widest text-white/35">
+            <span>{{ entry.payload?.type || 'note' }}</span>
+            <span>{{ new Date(entry.created_at).toLocaleDateString('zh-CN') }}</span>
+          </div>
+          <h3 class="mt-3 font-serif text-xl text-white">{{ entry.payload?.title || '未命名' }}</h3>
           <p class="mt-2 line-clamp-3 text-sm leading-6 text-white/55">{{ entry.payload?.body || '' }}</p>
-          <p class="mt-4 text-[11px] text-white/30">{{ new Date(entry.created_at).toLocaleDateString('zh-CN') }}</p>
         </article>
       </div>
       <div v-else class="paper-card mt-5 text-sm leading-7 text-white/45">
@@ -148,7 +195,7 @@ onMounted(async () => {
     </section>
 
     <!-- Photo wall preview -->
-    <section class="mt-12">
+    <section class="mt-11">
       <div class="flex items-end justify-between">
         <div>
           <p class="eyebrow">Polaroid wall</p>
@@ -181,7 +228,7 @@ onMounted(async () => {
     </section>
 
     <!-- Sections preview -->
-    <section class="mt-12 grid gap-4 sm:grid-cols-3">
+    <section class="mt-11 grid gap-4 sm:grid-cols-3">
       <NuxtLink to="/diary" class="paper-card transition hover:-translate-y-0.5 hover:border-white/20">
         <p class="text-2xl">✎</p>
         <h3 class="mt-3 font-serif text-xl">日记与文章</h3>

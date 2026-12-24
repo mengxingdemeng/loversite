@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { siteConfig } from '~/config/site'
 
+const runtime = useRuntimeConfig()
+const base = String(runtime.app.baseURL || '/')
+const asset = (path: string) => `${base.endsWith('/') ? base : `${base}/`}${path.replace(/^\//, '')}`
+
 const { user, init, signOut } = useAuth()
 onMounted(() => init().catch(() => {}))
 </script>
@@ -12,10 +16,13 @@ onMounted(() => init().catch(() => {}))
 
     <div class="paper-card mt-6 !p-6">
       <div class="flex items-center gap-4">
-        <div class="grid h-16 w-16 place-items-center rounded-full border border-dusk/30 bg-dusk/10 text-2xl">♡</div>
+        <div class="relative flex h-16 w-24 items-center">
+          <img :src="asset(siteConfig.myAvatar)" :alt="siteConfig.myName" class="h-16 w-16 rounded-full border-2 border-star/70 object-cover" />
+          <img :src="asset(siteConfig.herAvatar)" :alt="siteConfig.herName" class="absolute left-8 h-16 w-16 rounded-full border-2 border-dusk/70 object-cover" />
+        </div>
         <div>
           <p class="font-serif text-xl text-white">{{ siteConfig.myName }} &amp; {{ siteConfig.herName }}</p>
-          <p class="mt-1 text-sm text-white/40">头像和纪念日设置页还在做，先把合照准备好呀。</p>
+          <p class="mt-1 text-sm text-white/40">两个人的小房间，慢慢往里添东西。</p>
         </div>
       </div>
 

@@ -3,12 +3,16 @@ export interface SiteConfig {
   herName: string
   /** 在一起的第一天，格式 YYYY-MM-DD；留空则显示待设置 */
   togetherSince: string
+  myAvatar: string
+  herAvatar: string
 }
 
 export const siteConfig: SiteConfig = {
   myName: '已秋',
   herName: '忽晚',
-  togetherSince: '',
+  togetherSince: '2025-03-15',
+  myAvatar: 'media/avatar-qiu.webp',
+  herAvatar: 'media/avatar-wan.webp',
 }
 
 export const quotes = [
