@@ -1,0 +1,14 @@
+node_modules/
+.nuxt/
+.output/
+.nitro/
+.cache/
+.env
+.env.local
+.env.*.local
+local/
+ob-LoverSite/
+dist/
+.DS_Store
+Thumbs.db
+*.log

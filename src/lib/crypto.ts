@@ -1,0 +1,70 @@
+// 业务加密：PBKDF2-SHA256 派生密钥 + AES-GCM 256 加密整个 JSON
+// 浏览器和 Node 20+ 都可直接用 Web Crypto API。
+const encoder = new TextEncoder()
+const decoder = new TextDecoder()
+
+function toBase64(input: ArrayBuffer | Uint8Array): string {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input)
+  let binary = ''
+  const chunk = 0x8000
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
+  }
+  return btoa(binary)
+}
+
+function fromBase64(value: string): Uint8Array {
+  const binary = atob(value)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return bytes
+}
+
+export async function deriveVaultKey(passphrase: string, saltBase64: string): Promise<CryptoKey> {
+  const baseKey = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(passphrase),
+    'PBKDF2',
+    false,
+    ['deriveKey'],
+  )
+  return crypto.subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      salt: fromBase64(saltBase64),
+      iterations: 600_000,
+      hash: 'SHA-256',
+    },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  )
+}
+
+export async function encryptJson(value: unknown, key: CryptoKey): Promise<{ ciphertext: string; iv: string }> {
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    encoder.encode(JSON.stringify(value)),
+  )
+  return { ciphertext: toBase64(ciphertext), iv: toBase64(iv) }
+}
+
+export async function decryptJson<T>(ciphertext: string, iv: string, key: CryptoKey): Promise<T> {
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: fromBase64(iv) },
+    key,
+    fromBase64(ciphertext),
+  )
+  return JSON.parse(decoder.decode(plain)) as T
+}
+
+export function base64ToBytes(value: string): Uint8Array {
+  return fromBase64(value)
+}
+
+export function bytesToBase64(bytes: Uint8Array): string {
+  return toBase64(bytes)
+}
