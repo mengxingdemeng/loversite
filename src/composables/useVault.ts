@@ -1,19 +1,26 @@
 import { shallowRef } from 'vue'
-import { deriveVaultKey } from '~/lib/crypto'
+import { deriveVaultKey, decryptJson } from '~/lib/crypto'
+import { useEntries } from '~/composables/useEntries'
 
 const vaultKey = shallowRef<CryptoKey | null>(null)
 
 export function useVault() {
-  const supabase = useSupabase()
+  const { getVaultSalt, getVaultVerifier } = useEntries()
 
   async function unlock(passphrase: string) {
-    const { data, error } = await supabase
-      .from('vault_meta')
-      .select('salt')
-      .eq('id', 1)
-      .single()
-    if (error || !data?.salt) throw new Error('读取 vault_meta 失败，请先执行 SQL 迁移')
-    vaultKey.value = await deriveVaultKey(passphrase, data.salt)
+    const salt = getVaultSalt()
+    if (!salt) throw new Error('缺少 vault salt，请检查 src/content/entries.json')
+    const key = await deriveVaultKey(passphrase, salt)
+    const verifier = getVaultVerifier()
+    if (verifier) {
+      try {
+        const check = await decryptJson<any>(verifier.ciphertext, verifier.iv, key)
+        if (check?.mark !== 'loversite-vault') throw new Error('mismatch')
+      } catch {
+        throw new Error('小站密钥不对')
+      }
+    }
+    vaultKey.value = key
   }
 
   function lock() {

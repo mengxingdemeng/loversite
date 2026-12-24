@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { siteConfig } from '~/config/site'
+import { decryptJson } from '~/lib/crypto'
 
-const { user, init: initAuth } = useAuth()
 const { isUnlocked, key, unlock } = useVault()
-const { listPublic, listMemberEntries } = useEntries()
+const { listAll } = useEntries()
 
 interface TimelineEvent {
   id: string
@@ -58,22 +58,21 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    await initAuth()
-    const rows = user.value ? await listMemberEntries(100) : await listPublic(50)
+    const rows = await listAll(200)
     const resolved = await Promise.all(
-      rows.map(async (row: any): Promise<TimelineEvent> => {
+      rows.map(async (row): Promise<TimelineEvent> => {
         const base = {
           id: row.id,
-          date: row.created_at,
-          sortDate: toTime(row.created_at),
+          date: row.createdAt,
+          sortDate: toTime(row.createdAt),
           visibility: row.visibility as 'public' | 'private',
         }
         if (row.visibility === 'public') {
           return {
             ...base,
-            type: row.payload?.type || 'note',
-            title: row.payload?.title || '未命名',
-            excerpt: plainExcerpt(row.payload?.body || ''),
+            type: row.type || 'note',
+            title: row.title || '未命名',
+            excerpt: plainExcerpt(row.body || ''),
             locked: false,
           }
         }
@@ -87,8 +86,7 @@ async function load() {
           }
         }
         try {
-          const { decryptJson } = await import('~/lib/crypto')
-          const payload = await decryptJson<any>(row.ciphertext, row.iv, key.value)
+          const payload = await decryptJson<any>(row.ciphertext || '', row.iv || '', key.value)
           return {
             ...base,
             type: payload?.type || 'private',
@@ -141,20 +139,13 @@ watch(isUnlocked, load)
         <h1 class="mt-1 font-serif text-3xl text-white sm:text-4xl">我们的时间线</h1>
         <p class="mt-2 text-sm leading-6 text-white/45">纪念日、写下的文字、一起走过的节点，慢慢排成一条线。</p>
       </div>
-      <NuxtLink to="/write" class="text-sm text-white/45 hover:text-white">写点什么 →</NuxtLink>
+      <NuxtLink to="/diary" class="text-sm text-white/45 hover:text-white">去看看日记 →</NuxtLink>
     </div>
 
     <p v-if="error" class="paper-card mt-6 text-sm text-dusk">{{ error }}</p>
 
-    <div v-if="!siteConfig.togetherSince" class="paper-card mt-6 !p-5 text-sm leading-7 text-white/50">
-      纪念日还没设置呢。主人可以在
-      <code class="rounded bg-white/10 px-1.5 py-0.5 text-xs text-amber">src/config/site.ts</code>
-      里把 <code class="rounded bg-white/10 px-1.5 py-0.5 text-xs text-amber">togetherSince</code>
-      填成 <code class="rounded bg-white/10 px-1.5 py-0.5 text-xs text-amber">YYYY-MM-DD</code>，这条时间线就会多出“在一起”的起点。
-    </div>
-
-    <section v-if="user && !isUnlocked" class="paper-card mt-6 !p-5">
-      <p class="text-sm text-white/65">解锁小站密钥后，时间线里也能显示私密记录。</p>
+    <section v-if="!isUnlocked" class="paper-card mt-6 !p-5">
+      <p class="text-sm text-white/65">输入小站密钥后，时间线里也能显示私密记录。</p>
       <div class="mt-3 flex flex-col gap-3 sm:flex-row">
         <input
           v-model="vaultPassphrase"
@@ -175,7 +166,7 @@ watch(isUnlocked, load)
     <section class="mt-8">
       <div v-if="loading" class="text-sm text-white/40">时间线读取中…</div>
       <div v-else-if="!events.length" class="paper-card text-sm leading-7 text-white/45">
-        时间线还空着。写下第一篇日记，或者先把纪念日填上吧。
+        时间线还空着。先去写下第一篇吧。
       </div>
       <div v-else class="relative ml-3 border-l border-white/10 pl-6 sm:ml-6 sm:pl-8">
         <article v-for="event in events" :key="event.id" class="relative pb-7 last:pb-0">

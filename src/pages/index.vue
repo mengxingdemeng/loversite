@@ -5,7 +5,6 @@ const runtime = useRuntimeConfig()
 const base = String(runtime.app.baseURL || '/')
 const asset = (path: string) => `${base.endsWith('/') ? base : `${base}/`}${path.replace(/^\//, '')}`
 
-const { user, init } = useAuth()
 const { listPublic } = useEntries()
 const { listPhotos, resolvePhoto } = usePhotos()
 
@@ -53,7 +52,6 @@ function nextQuote() {
 }
 
 onMounted(async () => {
-  init().catch(() => {})
   const entriesTask = listPublic(3).catch(() => [])
   const photosTask = listPhotos(12)
     .then(async (rows) => {
@@ -150,9 +148,9 @@ onMounted(async () => {
           <span>{{ days ?? '—' }} 天</span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <NuxtLink to="/write" class="btn-primary !min-h-[40px] !px-5">写点什么</NuxtLink>
+          <NuxtLink to="/me" class="btn-primary !min-h-[40px] !px-5">本地工作台</NuxtLink>
           <NuxtLink to="/diary" class="btn-ghost !min-h-[40px] !px-4">翻翻日记</NuxtLink>
-          <NuxtLink v-if="!user" to="/login" class="text-xs text-white/40 underline-offset-4 hover:underline">先去登录</NuxtLink>
+          <NuxtLink to="/photos" class="btn-ghost !min-h-[40px] !px-4">拍立得墙</NuxtLink>
         </div>
       </div>
     </section>

@@ -6,12 +6,7 @@ const runtime = useRuntimeConfig()
 const base = String(runtime.app.baseURL || '/')
 const asset = (path: string) => `${base.endsWith('/') ? base : `${base}/`}${path.replace(/^\//, '')}`
 
-const { user, init, signOut } = useAuth()
 const { myName, herName } = siteConfig
-
-onMounted(() => {
-  init().catch(() => {})
-})
 
 const days = computed(() => {
   if (!siteConfig.togetherSince) return null
@@ -96,23 +91,8 @@ const mobileNav = [
           </NuxtLink>
         </nav>
 
-        <div class="flex items-center gap-2">
-          <template v-if="user">
-            <span class="hidden max-w-[160px] truncate text-xs text-white/35 md:inline">{{ user.email }}</span>
-            <button
-              class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-white/60 transition hover:border-white/25 hover:text-white"
-              @click="signOut"
-            >
-              退出
-            </button>
-          </template>
-          <NuxtLink
-            v-else
-            to="/login"
-            class="rounded-full border border-white/15 px-4 py-2 text-xs text-white/75 transition hover:border-white/30 hover:text-white"
-          >
-            登录
-          </NuxtLink>
+        <div class="hidden items-center gap-2 sm:flex">
+          <span class="rounded-full border border-white/10 px-3 py-1.5 text-[11px] tracking-wide text-white/40">纯静态 · GitHub Pages</span>
         </div>
       </div>
     </header>

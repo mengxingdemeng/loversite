@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LoverSite 本地工作台</title>
+    <link rel="stylesheet" href="/vditor/dist/index.css" />
+    <style>
+      :root {
+        --night: #090c1f;
+        --panel: #11152f;
+        --panel-2: #171c3a;
+        --line: rgba(255, 255, 255, 0.09);
+        --text: #eef1ff;
+        --muted: rgba(238, 241, 255, 0.55);
+        --star: #f6d08a;
+        --dusk: #b9a7ff;
+        --rose: #f4a7b9;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: radial-gradient(circle at 20% 0%, #1b2454 0%, var(--night) 46%, #050714 100%);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        min-height: 100vh;
+      }
+      a { color: inherit; }
+      button, input, select, textarea { font: inherit; }
+      .shell { max-width: 1240px; margin: 0 auto; padding: 24px 20px 60px; }
+      header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+      .eyebrow { margin: 0; font-size: 11px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--star); opacity: 0.85; }
+      h1 { margin: 6px 0 0; font-family: Georgia, "Songti SC", serif; font-weight: 500; font-size: 32px; }
+      .sub { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+      .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .pill {
+        display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+        border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--muted); font-size: 12px;
+      }
+      .pill.on { color: #b8f0c0; border-color: rgba(150, 230, 170, 0.35); }
+      input, select, textarea {
+        width: 100%; background: rgba(8, 10, 26, 0.72); border: 1px solid var(--line); color: var(--text);
+        border-radius: 10px; padding: 10px 12px; outline: none;
+      }
+      input:focus, select:focus, textarea:focus { border-color: rgba(246, 208, 138, 0.55); }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+        border-radius: 999px; padding: 9px 18px; border: 1px solid var(--line); background: transparent;
+        color: var(--text); font-size: 13px; transition: 0.2s ease; white-space: nowrap;
+      }
+      .btn:hover { border-color: rgba(255, 255, 255, 0.32); background: rgba(255, 255, 255, 0.05); }
+      .btn.primary { background: linear-gradient(135deg, #f6d08a, #f4a7b9); color: #141223; border: none; font-weight: 600; }
+      .btn.danger { color: #ffb3b3; }
+      .btn.sm { padding: 5px 10px; font-size: 12px; }
+      .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      .card {
+        border: 1px solid var(--line); border-radius: 18px; padding: 18px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.022));
+        backdrop-filter: blur(8px);
+      }
+      .grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.8fr); gap: 18px; align-items: start; }
+      @media (max-width: 940px) { .grid { grid-template-columns: 1fr; } }
+      .row { display: flex; gap: 12px; flex-wrap: wrap; }
+      .field { flex: 1; min-width: 150px; margin-bottom: 12px; }
+      label.lbl { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+      .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; background: rgba(0,0,0,0.22); }
+      .seg button { border: none; background: transparent; color: var(--muted); padding: 6px 13px; border-radius: 999px; cursor: pointer; font-size: 12px; }
+      .seg button.active { background: rgba(246, 208, 138, 0.16); color: var(--star); }
+      .seg button.active.private { background: rgba(244, 167, 185, 0.16); color: var(--rose); }
+      .hint { font-size: 12px; color: var(--muted); line-height: 1.7; }
+      .section-title { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+      .list { display: flex; flex-direction: column; gap: 9px; max-height: 300px; overflow: auto; }
+      .item { border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; background: rgba(8, 10, 26, 0.45); }
+      .item-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+      .item-title { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .meta { margin-top: 4px; font-size: 11px; color: var(--muted); }
+      .badge { display: inline-block; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); font-size: 10px; color: var(--muted); margin-right: 5px; }
+      .badge.private { color: var(--rose); border-color: rgba(244, 167, 185, 0.35); }
+      .badge.public { color: #bfe6ff; border-color: rgba(180, 220, 255, 0.3); }
+      .stack { display: flex; flex-direction: column; gap: 18px; }
+      #vditor { border-radius: 12px; overflow: hidden; background: #fff; }
+      .vditor { border-radius: 12px; }
+      .photo-drop {
+        border: 1px dashed rgba(255, 255, 255, 0.2); border-radius: 12px; padding: 16px; text-align: center; color: var(--muted);
+        font-size: 12px; cursor: pointer; transition: 0.2s;
+      }
+      .photo-drop:hover { border-color: rgba(246, 208, 138, 0.5); color: var(--text); }
+      .photo-preview { margin-top: 12px; display: none; }
+      .photo-preview.show { display: block; }
+      .photo-preview img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+      .toast {
+        position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+        background: rgba(14, 18, 42, 0.96); border: 1px solid rgba(246, 208, 138, 0.35); color: var(--text);
+        padding: 11px 18px; border-radius: 999px; font-size: 13px; transition: 0.25s ease; z-index: 99;
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+      .error { color: #ffb3b3; font-size: 12px; margin-top: 6px; min-height: 16px; }
+      .unlock-box { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .unlock-box input { width: 180px; padding: 8px 11px; }
+      .cmd { display: block; margin-top: 6px; background: rgba(0,0,0,0.35); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--star); overflow-x: auto; white-space: nowrap; }
+      .empty { color: var(--muted); font-size: 12px; padding: 8px 0; }
+      .thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid var(--line); background: #1a1d38; }
+      .photo-item { display: flex; gap: 10px; align-items: center; }
+      .photo-item .info { flex: 1; min-width: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <div>
+          <p class="eyebrow">LoverSite · Local Studio</p>
+          <h1>本地工作台</h1>
+          <p class="sub">写日记、文章、想法，传照片；保存后直接写入项目的固定格式文件，再手动推送到 GitHub。</p>
+        </div>
+        <div class="top-actions">
+          <span id="lockBadge" class="pill">🔒 未解锁</span>
+          <div id="unlockBox" class="unlock-box">
+            <input id="vaultPassphrase" type="password" placeholder="小站密钥" autocomplete="new-password" />
+            <button id="unlockBtn" class="btn primary sm">解锁</button>
+          </div>
+          <button id="lockBtn" class="btn sm" style="display:none">锁定</button>
+        </div>
+      </header>
+      <p id="unlockError" class="error"></p>
+
+      <div class="grid">
+        <div class="stack">
+          <section class="card">
+            <div class="section-title">
+              <span id="editorHeading">写一条新内容</span>
+              <button id="newEntryBtn" class="btn sm">清空 / 新建</button>
+            </div>
+
+            <div class="row">
+              <div class="field" style="max-width: 170px">
+                <label class="lbl">类型</label>
+                <select id="entryType">
+                  <option value="diary">日记</option>
+                  <option value="article">文章</option>
+                  <option value="thought">想法</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="lbl">标题</label>
+                <input id="entryTitle" placeholder="给它起个名字" />
+              </div>
+              <div class="field" style="max-width: 170px">
+                <label class="lbl">作者</label>
+                <input id="entryAuthor" placeholder="已秋" value="已秋" />
+              </div>
+            </div>
+
+            <div class="row" style="align-items: center; margin-bottom: 12px">
+              <div>
+                <label class="lbl">可见性</label>
+                <div class="seg" id="entryVisibility">
+                  <button type="button" data-v="public" class="active">公开</button>
+                  <button type="button" data-v="private">私密（加密）</button>
+                </div>
+              </div>
+              <div style="flex: 1; min-width: 220px">
+                <p class="hint" id="visibilityHint">公开内容会直接明文写入 entries.json，任何人访问站点都能看到。</p>
+              </div>
+            </div>
+
+            <div id="vditor"></div>
+            <div id="editorError" class="error"></div>
+
+            <div class="row" style="margin-top: 14px; align-items: center">
+              <button id="saveEntryBtn" class="btn primary">保存到项目</button>
+              <input id="editorImageInput" type="file" accept="image/*" multiple style="display: none" />
+              <button id="pickEditorImageBtn" class="btn">插入图片</button>
+              <span class="hint">也可以直接粘贴 / 拖拽图片到编辑器里</span>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-title"><span>添加照片</span></div>
+            <div class="row">
+              <div class="field">
+                <label class="lbl">说明文字</label>
+                <input id="photoCaption" placeholder="比如：第一次一起看海" />
+              </div>
+              <div class="field" style="max-width: 190px">
+                <label class="lbl">可见性</label>
+                <div class="seg" id="photoVisibility">
+                  <button type="button" data-v="public" class="active">公开</button>
+                  <button type="button" data-v="private">私密（加密）</button>
+                </div>
+              </div>
+            </div>
+            <label class="photo-drop" for="photoInput" id="photoDrop">
+              点击选择一张照片（支持 jpg / png / webp / gif）
+              <input id="photoInput" type="file" accept="image/*" style="display: none" />
+            </label>
+            <div class="photo-preview" id="photoPreview">
+              <img id="photoPreviewImg" alt="照片预览" />
+            </div>
+            <div class="error" id="photoError"></div>
+            <div class="row" style="margin-top: 12px">
+              <button id="savePhotoBtn" class="btn primary">保存照片到项目</button>
+              <button id="clearPhotoBtn" class="btn">清空选择</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-title"><span>推送提醒</span></div>
+            <p class="hint">工作台不会自动推送。保存后，在项目目录运行：</p>
+            <code class="cmd" id="pushCmd">git add -A &amp;&amp; git commit -m "update content" &amp;&amp; git push</code>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section class="card">
+            <div class="section-title"><span>已有文字</span><span id="entryCount" class="hint"></span></div>
+            <div class="list" id="entryList"></div>
+          </section>
+
+          <section class="card">
+            <div class="section-title"><span>已有照片</span><span id="photoCount" class="hint"></span></div>
+            <div class="list" id="photoList"></div>
+          </section>
+
+          <section class="card">
+            <div class="section-title"><span>写入位置</span></div>
+            <p class="hint">
+              文字 → <code>src/content/entries.json</code><br />
+              照片记录 → <code>src/content/photos.json</code><br />
+              图片文件 → <code>src/public/media/entries/</code> 与 <code>src/public/media/photos/</code><br />
+              私密内容在本地加密后只写入密文；密钥不会上传。
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="/vditor/dist/index.min.js"></script>
+    <script>
+      const state = {
+        unlocked: false,
+        entries: [],
+        photos: [],
+        editingId: null,
+        entryVisibility: 'public',
+        photoVisibility: 'public',
+        photoTmp: null,
+        photoDims: { width: 0, height: 0 },
+        saving: false,
+      }
+
+      const $ = (id) => document.getElementById(id)
+      let vditor = null
+
+      function esc(v) {
+        return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+      }
+      function toast(msg) {
+        const el = $('toast')
+        el.textContent = msg
+        el.classList.add('show')
+        clearTimeout(window.__toastTimer)
+        window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2600)
+      }
+      async function api(path, options = {}) {
+        const res = await fetch(path, {
+          headers: { 'content-type': 'application/json' },
+          ...options,
+          body: options.body ? JSON.stringify(options.body) : undefined,
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error(data.error || '请求失败')
+        return data
+      }
+
+      function dateText(iso) {
+        if (!iso) return ''
+        const d = new Date(iso)
+        if (Number.isNaN(d.getTime())) return iso
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      }
+
+      function renderLock() {
+        $('lockBadge').textContent = state.unlocked ? '🔓 已解锁小站密钥' : '🔒 未解锁'
+        $('lockBadge').classList.toggle('on', state.unlocked)
+        $('unlockBox').style.display = state.unlocked ? 'none' : 'flex'
+        $('lockBtn').style.display = state.unlocked ? 'inline-flex' : 'none'
+      }
+
+      function renderVisibility() {
+        for (const [wrapId, value] of [['entryVisibility', state.entryVisibility], ['photoVisibility', state.photoVisibility]]) {
+          for (const btn of $(wrapId).querySelectorAll('button')) {
+            const active = btn.dataset.v === value
+            btn.classList.toggle('active', active)
+            btn.classList.toggle('private', active && value === 'private')
+          }
+        }
+        $('visibilityHint').textContent =
+          state.entryVisibility === 'private'
+            ? '私密内容会在本地用“小站密钥”加密后写入 entries.json，仓库里只有密文。'
+            : '公开内容会直接明文写入 entries.json，任何人访问站点都能看到。'
+      }
+
+      function renderEntries() {
+        const list = $('entryList')
+        $('entryCount').textContent = `${state.entries.length} 条`
+        if (!state.entries.length) {
+          list.innerHTML = '<div class="empty">还没有文字记录。</div>'
+          return
+        }
+        list.innerHTML = state.entries
+          .map(
+            (e) => `
+          <div class="item">
+            <div class="item-head">
+              <div class="item-title">${e.visibility === 'private' ? '🔒 ' : ''}${esc(e.title)}</div>
+              <div style="display:flex; gap:6px; flex-shrink:0">
+                <button class="btn sm" data-edit-entry="${esc(e.id)}">编辑</button>
+                <button class="btn sm danger" data-del-entry="${esc(e.id)}">删除</button>
+              </div>
+            </div>
+            <div class="meta">
+              <span class="badge ${e.visibility === 'private' ? 'private' : 'public'}">${e.visibility === 'private' ? '私密' : '公开'}</span>
+              ${esc(e.type || '')} · ${esc(e.author || '')} · ${esc(dateText(e.createdAt))}
+            </div>
+          </div>`,
+          )
+          .join('')
+      }
+
+      function renderPhotos() {
+        const list = $('photoList')
+        $('photoCount').textContent = `${state.photos.length} 张`
+        if (!state.photos.length) {
+          list.innerHTML = '<div class="empty">还没有照片。</div>'
+          return
+        }
+        list.innerHTML = state.photos
+          .map((p) => {
+            const privatePhoto = p.visibility === 'private'
+            const src = privatePhoto ? '' : `/preview/${String(p.path || '').replace(/^\/+/, '')}`
+            return `
+            <div class="item photo-item">
+              ${privatePhoto ? '<div class="thumb" style="display:grid;place-items:center">🔒</div>' : `<img class="thumb" src="${esc(src)}" alt="" />`}
+              <div class="info">
+                <div class="item-title">${esc(p.caption || '未命名的一天')}</div>
+                <div class="meta">
+                  <span class="badge ${privatePhoto ? 'private' : 'public'}">${privatePhoto ? '私密' : '公开'}</span>
+                  ${esc(dateText(p.createdAt))}
+                </div>
+              </div>
+              <button class="btn sm danger" data-del-photo="${esc(p.id)}">删除</button>
+            </div>`
+          })
+          .join('')
+      }
+
+      async function loadState() {
+        try {
+          const data = await api('/api/state')
+          state.unlocked = Boolean(data.unlocked)
+          state.entries = data.entries || []
+          state.photos = data.photos || []
+          renderLock()
+          renderEntries()
+          renderPhotos()
+        } catch (err) {
+          toast(err.message || '读取状态失败')
+        }
+      }
+
+      function resetEditor() {
+        state.editingId = null
+        $('editorHeading').textContent = '写一条新内容'
+        $('entryTitle').value = ''
+        $('entryType').value = 'diary'
+        $('entryAuthor').value = '已秋'
+        state.entryVisibility = 'public'
+        renderVisibility()
+        if (vditor) vditor.setValue('', true)
+      }
+
+      async function editEntry(id) {
+        $('editorError').textContent = ''
+        try {
+          const data = await api(`/api/entry?id=${encodeURIComponent(id)}`)
+          state.editingId = id
+          $('editorHeading').textContent = '编辑内容'
+          $('entryTitle').value = data.title || ''
+          $('entryType').value = ['diary', 'article', 'thought'].includes(data.type) ? data.type : 'diary'
+          $('entryAuthor').value = data.author || '已秋'
+          state.entryVisibility = data.visibility === 'private' ? 'private' : 'public'
+          renderVisibility()
+          if (vditor) vditor.setValue(data.body || '', true)
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+        } catch (err) {
+          if (String(err.message).includes('解锁')) $('unlockError').textContent = '编辑私密内容前，请先在上方输入小站密钥解锁。'
+          else toast(err.message || '读取条目失败')
+        }
+      }
+
+      async function uploadTempFile(file) {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(reader.result)
+          reader.onerror = () => reject(new Error('读取图片失败'))
+          reader.readAsDataURL(file)
+        })
+        return api('/api/tmp', { method: 'POST', body: { filename: file.name, dataUrl } })
+      }
+
+      async function insertImageFiles(files) {
+        for (const file of files) {
+          if (!file.type.startsWith('image/')) continue
+          try {
+            const { url } = await uploadTempFile(file)
+            const alt = (file.name || '图片').replace(/[\[\]]/g, '')
+            vditor.insertValue(`\n![${alt}](${url})\n`)
+          } catch (err) {
+            $('editorError').textContent = err.message || '插入图片失败'
+          }
+        }
+      }
+
+      async function initEditor() {
+        vditor = new Vditor('vditor', {
+          cdn: '/vditor',
+          height: 460,
+          mode: 'ir',
+          placeholder: '写点什么吧…支持 Markdown、粘贴或拖拽图片。',
+          cache: { enable: false },
+          tab: '  ',
+          toolbar: [
+            'headings', 'bold', 'italic', 'strike', '|',
+            'list', 'ordered-list', 'check', '|',
+            'quote', 'code', 'inline-code', 'link', 'table', '|',
+            'upload', 'undo', 'redo',
+          ],
+          upload: {
+            accept: 'image/*',
+            handler(files) {
+              insertImageFiles(files)
+              return null
+            },
+          },
+          preview: { hljs: { enable: false } },
+          after() {},
+        })
+      }
+
+      function setPhotoSeg() {
+        for (const btn of $('photoVisibility').querySelectorAll('button')) {
+          const active = btn.dataset.v === state.photoVisibility
+          btn.classList.toggle('active', active)
+          btn.classList.toggle('private', active && state.photoVisibility === 'private')
+        }
+      }
+
+      async function handlePhotoFile(file) {
+        $('photoError').textContent = ''
+        if (!file) return
+        if (!file.type.startsWith('image/')) {
+          $('photoError').textContent = '只能选择图片文件'
+          return
+        }
+        try {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader()
+            reader.onload = () => resolve(reader.result)
+            reader.onerror = () => reject(new Error('读取图片失败'))
+            reader.readAsDataURL(file)
+          })
+          const dims = await new Promise((resolve) => {
+            const img = new Image()
+            img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight })
+            img.onerror = () => resolve({ width: 0, height: 0 })
+            img.src = dataUrl
+          })
+          const uploaded = await api('/api/tmp', { method: 'POST', body: { filename: file.name, dataUrl } })
+          state.photoTmp = uploaded
+          state.photoDims = dims
+          $('photoPreviewImg').src = uploaded.url
+          $('photoPreview').classList.add('show')
+        } catch (err) {
+          $('photoError').textContent = err.message || '照片读取失败'
+        }
+      }
+
+      function clearPhoto() {
+        state.photoTmp = null
+        state.photoDims = { width: 0, height: 0 }
+        $('photoInput').value = ''
+        $('photoPreview').classList.remove('show')
+        $('photoPreviewImg').removeAttribute('src')
+        $('photoError').textContent = ''
+      }
+
+      async function saveEntry() {
+        if (state.saving) return
+        $('editorError').textContent = ''
+        const title = $('entryTitle').value.trim()
+        const body = vditor ? vditor.getValue() : ''
+        if (!title && !body.trim()) {
+          $('editorError').textContent = '标题和正文至少写一点吧。'
+          return
+        }
+        if (state.entryVisibility === 'private' && !state.unlocked) {
+          $('editorError').textContent = '保存私密内容前，请先在右上角输入小站密钥解锁。'
+          return
+        }
+        state.saving = true
+        $('saveEntryBtn').disabled = true
+        try {
+          await api('/api/save-entry', {
+            method: 'POST',
+            body: {
+              id: state.editingId || undefined,
+              type: $('entryType').value,
+              title,
+              body,
+              visibility: state.entryVisibility,
+              author: $('entryAuthor').value.trim() || '已秋',
+            },
+          })
+          toast('已写入本地文件，记得 git push')
+          resetEditor()
+          await loadState()
+        } catch (err) {
+          $('editorError').textContent = err.message || '保存失败'
+        } finally {
+          state.saving = false
+          $('saveEntryBtn').disabled = false
+        }
+      }
+
+      async function savePhoto() {
+        $('photoError').textContent = ''
+        if (!state.photoTmp) {
+          $('photoError').textContent = '先选择一张照片'
+          return
+        }
+        if (state.photoVisibility === 'private' && !state.unlocked) {
+          $('photoError').textContent = '保存私密照片前，请先在右上角输入小站密钥解锁。'
+          return
+        }
+        $('savePhotoBtn').disabled = true
+        try {
+          await api('/api/save-photo', {
+            method: 'POST',
+            body: {
+              tmpName: state.photoTmp.name,
+              caption: $('photoCaption').value.trim(),
+              visibility: state.photoVisibility,
+              width: state.photoDims.width,
+              height: state.photoDims.height,
+            },
+          })
+          toast('照片已写入本地文件，记得 git push')
+          $('photoCaption').value = ''
+          clearPhoto()
+          await loadState()
+        } catch (err) {
+          $('photoError').textContent = err.message || '保存照片失败'
+        } finally {
+          $('savePhotoBtn').disabled = false
+        }
+      }
+
+      async function unlock() {
+        $('unlockError').textContent = ''
+        const passphrase = $('vaultPassphrase').value
+        if (!passphrase) {
+          $('unlockError').textContent = '请输入小站密钥'
+          return
+        }
+        $('unlockBtn').disabled = true
+        try {
+          await api('/api/unlock', { method: 'POST', body: { passphrase } })
+          $('vaultPassphrase').value = ''
+          state.unlocked = true
+          renderLock()
+          toast('已解锁小站密钥')
+        } catch (err) {
+          $('unlockError').textContent = err.message || '解锁失败'
+        } finally {
+          $('unlockBtn').disabled = false
+        }
+      }
+
+      async function lock() {
+        await api('/api/lock', { method: 'POST', body: {} }).catch(() => {})
+        state.unlocked = false
+        renderLock()
+        toast('已锁定')
+      }
+
+      function bindEvents() {
+        $('unlockBtn').addEventListener('click', unlock)
+        $('vaultPassphrase').addEventListener('keyup', (e) => {
+          if (e.key === 'Enter') unlock()
+        })
+        $('lockBtn').addEventListener('click', lock)
+        $('newEntryBtn').addEventListener('click', resetEditor)
+
+        $('entryVisibility').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-v]')
+          if (!btn) return
+          state.entryVisibility = btn.dataset.v
+          renderVisibility()
+        })
+        $('photoVisibility').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-v]')
+          if (!btn) return
+          state.photoVisibility = btn.dataset.v
+          setPhotoSeg()
+        })
+
+        $('pickEditorImageBtn').addEventListener('click', () => $('editorImageInput').click())
+        $('editorImageInput').addEventListener('change', (e) => {
+          if (e.target.files?.length) insertImageFiles(Array.from(e.target.files))
+          e.target.value = ''
+        })
+        $('saveEntryBtn').addEventListener('click', saveEntry)
+
+        $('photoInput').addEventListener('change', (e) => handlePhotoFile(e.target.files?.[0]))
+        $('savePhotoBtn').addEventListener('click', savePhoto)
+        $('clearPhotoBtn').addEventListener('click', clearPhoto)
+
+        $('entryList').addEventListener('click', async (e) => {
+          const editBtn = e.target.closest('[data-edit-entry]')
+          if (editBtn) return editEntry(editBtn.dataset.editEntry)
+          const delBtn = e.target.closest('[data-del-entry]')
+          if (!delBtn) return
+          if (!confirm('确定删除这条内容吗？会直接修改 entries.json。')) return
+          try {
+            await api('/api/delete-entry', { method: 'POST', body: { id: delBtn.dataset.delEntry } })
+            if (state.editingId === delBtn.dataset.delEntry) resetEditor()
+            toast('已删除')
+            await loadState()
+          } catch (err) {
+            toast(err.message || '删除失败')
+          }
+        })
+
+        $('photoList').addEventListener('click', async (e) => {
+          const delBtn = e.target.closest('[data-del-photo]')
+          if (!delBtn) return
+          if (!confirm('确定删除这张照片记录吗？会直接修改 photos.json。')) return
+          try {
+            await api('/api/delete-photo', { method: 'POST', body: { id: delBtn.dataset.delPhoto } })
+            toast('已删除')
+            await loadState()
+          } catch (err) {
+            toast(err.message || '删除失败')
+          }
+        })
+      }
+
+      window.addEventListener('DOMContentLoaded', async () => {
+        bindEvents()
+        renderVisibility()
+        setPhotoSeg()
+        await loadState()
+        initEditor()
+      })
+    </script>
+  </body>
+</html>

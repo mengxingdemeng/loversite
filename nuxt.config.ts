@@ -23,14 +23,4 @@ export default defineNuxtConfig({
     },
   },
 
-  runtimeConfig: {
-    public: {
-      // Publishable key 设计上就是公开的；环境变量可覆盖。service_role 绝不能放这里。
-      supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL || 'https://lmjykykexgmqcwdwlgrk.supabase.co',
-      supabaseKey:
-        process.env.NUXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-        process.env.NUXT_PUBLIC_SUPABASE_ANON_KEY ||
-        'sb_publishable_2m9lNHNqrirtXByU4mkIkw_EzGqiE3g',
-    },
-  },
-})
+  })

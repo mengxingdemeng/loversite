@@ -7,6 +7,7 @@
     "build": "nuxt build",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "studio": "node tools/studio/server.mjs",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
