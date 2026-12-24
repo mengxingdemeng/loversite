@@ -27,20 +27,19 @@ function nextQuote() {
 }
 
 onMounted(async () => {
-  await init().catch(() => {})
-  try {
-    publicEntries.value = await listPublic(3)
-  } catch {
-    publicEntries.value = []
-  }
-  try {
-    const rows = (await listPhotos(12)).filter((photo) => photo.visibility === 'public').slice(0, 3)
-    publicPhotos.value = await Promise.all(
-      rows.map(async (photo) => ({ ...photo, ...(await resolvePhoto(photo, null)) })),
-    )
-  } catch {
-    publicPhotos.value = []
-  }
+  init().catch(() => {})
+  const entriesTask = listPublic(3).catch(() => [])
+  const photosTask = listPhotos(12)
+    .then(async (rows) => {
+      const publicRows = rows.filter((photo) => photo.visibility === 'public').slice(0, 3)
+      return Promise.all(
+        publicRows.map(async (photo) => ({ ...photo, ...(await resolvePhoto(photo, null)) })),
+      )
+    })
+    .catch(() => [])
+  const [entries, photos] = await Promise.all([entriesTask, photosTask])
+  publicEntries.value = entries
+  publicPhotos.value = photos
 })
 </script>
 

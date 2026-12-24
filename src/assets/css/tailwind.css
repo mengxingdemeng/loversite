@@ -35,7 +35,7 @@ a { color: inherit; text-decoration: none; }
 
 @layer components {
   .paper-card {
-    @apply rounded-2xl border border-white/10 bg-night-800/80 p-5 shadow-card backdrop-blur;
+    @apply rounded-2xl border border-white/10 bg-night-800/90 p-5 shadow-card;
   }
   .eyebrow {
     @apply text-[11px] uppercase tracking-[0.24em] text-dusk/80;

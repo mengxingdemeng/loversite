@@ -30,7 +30,7 @@ const mobileNav = [
 
 <template>
   <div class="min-h-screen pb-24 sm:pb-0">
-    <header class="sticky top-0 z-30 border-b border-white/5 bg-night-950/70 backdrop-blur-xl">
+    <header class="sticky top-0 z-30 border-b border-white/5 bg-night-950/95">
       <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <NuxtLink to="/" class="flex items-center gap-2.5">
           <span class="grid h-9 w-9 place-items-center rounded-full border border-dusk/40 bg-dusk/10 text-dusk">♡</span>
@@ -65,7 +65,7 @@ const mobileNav = [
       <slot />
     </main>
 
-    <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-night-950/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden">
+    <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-night-950/95 pb-[env(safe-area-inset-bottom)] sm:hidden">
       <div class="mx-auto grid max-w-md grid-cols-4">
         <NuxtLink
           v-for="item in mobileNav"

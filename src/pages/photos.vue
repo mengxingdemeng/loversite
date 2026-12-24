@@ -252,7 +252,7 @@ onBeforeUnmount(() => {
             </div>
             <span
               v-if="photo.visibility === 'private'"
-              class="absolute left-2 top-2 rounded-full bg-night-950/70 px-2 py-0.5 text-[10px] text-white/80 backdrop-blur"
+              class="absolute left-2 top-2 rounded-full bg-night-950/80 px-2 py-0.5 text-[10px] text-white/80"
             >
               私密
             </span>
