@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { siteConfig } from '~/config/site'
+
 const route = useRoute()
 const { user, init, signOut } = useAuth()
 const { myName, herName } = siteConfig
