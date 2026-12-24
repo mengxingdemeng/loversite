@@ -65,17 +65,16 @@ export function useEntries() {
     return data ?? []
   }
 
-  async function listMine(limit = 50) {
+  async function listMemberEntries(limit = 100) {
     if (!user.value) return []
     const { data, error } = await supabase
       .from('entries')
-      .select('id, visibility, payload, ciphertext, iv, created_at, updated_at')
-      .eq('author_id', user.value.id)
+      .select('id, author_id, visibility, payload, ciphertext, iv, created_at, updated_at')
       .order('created_at', { ascending: false })
       .limit(limit)
     if (error) throw error
     return data ?? []
   }
 
-  return { saveEntry, listPublic, listMine }
+  return { saveEntry, listPublic, listMemberEntries }
 }

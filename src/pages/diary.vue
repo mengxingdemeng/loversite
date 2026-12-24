@@ -3,7 +3,7 @@ import { decryptJson } from '~/lib/crypto'
 
 const { user, init: initAuth } = useAuth()
 const { isUnlocked, key } = useVault()
-const { listMine, listPublic } = useEntries()
+const { listMemberEntries, listPublic } = useEntries()
 
 const mine = ref<any[]>([])
 const publicEntries = ref<any[]>([])
@@ -16,20 +16,19 @@ async function load() {
   try {
     await initAuth()
     if (user.value) {
-      const rows = await listMine(50)
+      const rows = await listMemberEntries(100)
       const resolved = await Promise.all(
-        rows.map(async (row: any) => {
-          if (row.visibility === 'public') {
-            return { ...row, payload: row.payload }
-          }
-          if (!key.value) return { ...row, payload: null, locked: true }
-          try {
-            const payload = await decryptJson<any>(row.ciphertext, row.iv, key.value)
-            return { ...row, payload, locked: false }
-          } catch {
-            return { ...row, payload: null, locked: true }
-          }
-        }),
+        rows
+          .filter((row: any) => row.visibility === 'private')
+          .map(async (row: any) => {
+            if (!key.value) return { ...row, payload: null, locked: true }
+            try {
+              const payload = await decryptJson<any>(row.ciphertext, row.iv, key.value)
+              return { ...row, payload, locked: false }
+            } catch {
+              return { ...row, payload: null, locked: true }
+            }
+          }),
       )
       mine.value = resolved
     }
@@ -59,13 +58,13 @@ watch(isUnlocked, load)
 
     <section v-if="user" class="mt-8">
       <div class="flex items-center justify-between">
-        <h2 class="section-title !text-xl">我的记录</h2>
+        <h2 class="section-title !text-xl">我们的私密记录</h2>
         <span class="text-xs text-white/35">{{ mine.length }} 篇</span>
       </div>
 
       <div v-if="loading" class="mt-4 text-sm text-white/40">读取中…</div>
       <div v-else-if="!mine.length" class="paper-card mt-4 text-sm leading-7 text-white/45">
-        还没有写东西。去写作台写下第一篇吧。
+        还没有私密记录。去写作台写下第一篇吧。
       </div>
       <div v-else class="mt-4 space-y-3">
         <article v-for="entry in mine" :key="entry.id" class="paper-card !p-5">
